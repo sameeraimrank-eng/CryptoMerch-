@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Truck } from 'lucide-react';
-import { apiFetch, formatPkr } from '../lib/api';
+import { formatPkr, getProductById } from '../lib/api';
 import { ProductCard } from '../components/ProductCard';
 import { ProductVisual } from '../components/ProductVisual';
 import type { Product } from '../types';
@@ -31,11 +31,11 @@ export function ProductDetailPage({
     setError(null);
     setQuantity(1);
 
-    apiFetch<{ product: Product; related: Product[] }>(`/api/products/${productId}`)
+    getProductById(productId)
       .then((res) => {
         if (!active) return;
-        setProduct(res.product);
-        setRelated(res.related);
+        setProduct(res?.product ?? null);
+        setRelated(Array.isArray(res?.related) ? res.related : []);
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Unable to load product.');

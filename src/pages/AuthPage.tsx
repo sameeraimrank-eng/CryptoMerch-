@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { claimAdminAccount, loginAccount, registerCustomer } from '../lib/api';
 import type { User } from '../types';
 
 interface AuthPageProps {
   adminConfigured: boolean;
   initialMode?: 'login' | 'register' | 'admin';
-  onAuthSuccess: (token: string, user: User) => Promise<void>;
+  onAuthSuccess: (user: User) => Promise<void>;
 }
 
 export function AuthPage({ adminConfigured, initialMode = 'login', onAuthSuccess }: AuthPageProps) {
@@ -25,11 +25,8 @@ export function AuthPage({ adminConfigured, initialMode = 'login', onAuthSuccess
     setError(null);
     setLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: User }>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ identifier, password }),
-      });
-      await onAuthSuccess(res.token, res.user);
+      const res = await loginAccount({ identifier, password });
+      await onAuthSuccess(res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.');
     } finally {
@@ -42,17 +39,14 @@ export function AuthPage({ adminConfigured, initialMode = 'login', onAuthSuccess
     setError(null);
     setLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: User }>('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({
-          full_name: fullName,
-          username,
-          email,
-          password,
-          confirm_password: confirmPassword,
-        }),
+      const res = await registerCustomer({
+        full_name: fullName,
+        username,
+        email,
+        password,
+        confirm_password: confirmPassword,
       });
-      await onAuthSuccess(res.token, res.user);
+      await onAuthSuccess(res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.');
     } finally {
@@ -65,16 +59,13 @@ export function AuthPage({ adminConfigured, initialMode = 'login', onAuthSuccess
     setError(null);
     setLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: User }>('/api/auth/admin-setup', {
-        method: 'POST',
-        body: JSON.stringify({
-          full_name: fullName,
-          username,
-          email,
-          password,
-        }),
+      const res = await claimAdminAccount({
+        full_name: fullName,
+        username,
+        email,
+        password,
       });
-      await onAuthSuccess(res.token, res.user);
+      await onAuthSuccess(res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Admin setup failed.');
     } finally {

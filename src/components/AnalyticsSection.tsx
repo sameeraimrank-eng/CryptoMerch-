@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Chart from 'chart.js/auto';
 import { BarChart3, Filter, Flame, RefreshCw, Sparkles, TrendingUp } from 'lucide-react';
-import { apiFetch, formatPkr } from '../lib/api';
+import { formatPkr, getAnalytics, simulateBullRunOrder } from '../lib/api';
 import type { AnalyticsPayload, CoinTheme } from '../types';
 
 interface AnalyticsSectionProps {
@@ -90,8 +90,7 @@ export function AnalyticsSection({ coinThemes, isAdminView = false }: AnalyticsS
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ from_date: f, to_date: t, coin: c });
-      const res = await apiFetch<AnalyticsPayload>(`/api/analytics?${params.toString()}`);
+      const res = await getAnalytics({ from_date: f, to_date: t, coin: c });
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load analytics.');
@@ -193,20 +192,9 @@ export function AnalyticsSection({ coinThemes, isAdminView = false }: AnalyticsS
     setSimFeedback(null);
     setError(null);
     try {
-      const res = await apiFetch<{
-        order: {
-          order_code: string;
-          product_name: string;
-          coin_symbol: string;
-          quantity: number;
-          total_amount: number;
-        };
-      }>('/api/admin/simulate-order', {
-        method: 'POST',
-        body: JSON.stringify({ coin }),
-      });
+      const res = await simulateBullRunOrder(coin);
       setSimFeedback(
-        `Simulated order ${res.order.order_code}: ${res.order.quantity}× ${res.order.product_name} (${formatPkr(res.order.total_amount)}) added to SQLite.`
+        `Simulated order ${res.order.order_code}: ${res.order.quantity}× ${res.order.product_name} (${formatPkr(res.order.total_amount)}) added.`
       );
       await loadAnalytics(fromDate, toDate, coin, true);
     } catch (err) {

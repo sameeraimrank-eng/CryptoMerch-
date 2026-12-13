@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { getProducts } from '../lib/api';
 import { ProductCard } from '../components/ProductCard';
 import type { Category, CoinTheme, Product } from '../types';
 
@@ -41,23 +41,25 @@ export function ShopPage({
 
   useEffect(() => {
     let active = true;
-    const params = new URLSearchParams();
-    if (filters.q.trim()) params.set('q', filters.q.trim());
-    if (filters.coin !== 'ALL') params.set('coin', filters.coin);
-    if (filters.category !== 'ALL') params.set('category', filters.category);
-    if (filters.size !== 'ALL') params.set('size', filters.size);
-    if (filters.colour !== 'ALL') params.set('colour', filters.colour);
-    if (filters.minPrice.trim()) params.set('min_price', filters.minPrice.trim());
-    if (filters.maxPrice.trim()) params.set('max_price', filters.maxPrice.trim());
-
     setLoading(true);
     setError(null);
-    apiFetch<{ products: Product[] }>(`/api/products?${params.toString()}`)
+    getProducts({
+      q: filters.q,
+      coin: filters.coin,
+      category: filters.category,
+      size: filters.size,
+      colour: filters.colour,
+      min_price: filters.minPrice,
+      max_price: filters.maxPrice,
+    })
       .then((res) => {
-        if (active) setProducts(res.products);
+        if (active) setProducts(Array.isArray(res?.products) ? res.products : []);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load products.');
+        if (active) {
+          setProducts([]);
+          setError(err instanceof Error ? err.message : 'Failed to load products.');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -90,7 +92,7 @@ export function ShopPage({
           </p>
         </div>
         <p className="font-mono text-xs text-slate-500 tabular-nums">
-          {loading ? 'Loading catalog...' : `${products.length} product${products.length === 1 ? '' : 's'} shown`}
+          {loading ? 'Loading catalog...' : `${(products ?? []).length} product${(products ?? []).length === 1 ? '' : 's'} shown`}
         </p>
       </div>
 
@@ -273,7 +275,7 @@ export function ShopPage({
             <div key={n} className="h-96 animate-pulse rounded-xl border border-slate-200 bg-slate-50" />
           ))}
         </div>
-      ) : products.length === 0 ? (
+      ) : (products ?? []).length === 0 ? (
         <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-12 text-center">
           <p className="font-display text-lg font-semibold text-slate-900">No merchandise matched your filters</p>
           <p className="mt-1 text-sm text-slate-600">
@@ -289,7 +291,7 @@ export function ShopPage({
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
+          {(products ?? []).map((product) => (
             <ProductCard
               key={product.id}
               product={product}

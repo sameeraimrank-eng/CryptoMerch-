@@ -1,6 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { BarChart3, Box, ClipboardList, Plus, ShieldAlert, Trash2 } from 'lucide-react';
-import { apiFetch, formatOrderDate, formatPkr } from '../lib/api';
+import {
+  adminAddCategory,
+  adminAddCoinTheme,
+  adminDeleteProduct,
+  adminGetOrders,
+  adminSaveProduct,
+  adminUpdateOrderStatus,
+  formatOrderDate,
+  formatPkr,
+  getProducts,
+} from '../lib/api';
 import { AnalyticsSection } from '../components/AnalyticsSection';
 import { AuthPage } from './AuthPage';
 import type { Category, CoinTheme, Order, OrderStatus, Product, User } from '../types';
@@ -10,7 +20,7 @@ interface AdminDashboardPageProps {
   adminConfigured: boolean;
   categories: Category[];
   coinThemes: CoinTheme[];
-  onAuthSuccess: (token: string, user: User) => Promise<void>;
+  onAuthSuccess: (user: User) => Promise<void>;
   onCatalogChanged: () => Promise<void>;
 }
 
@@ -73,16 +83,13 @@ export function AdminDashboardPage({
   }, [categories, prodCatId]);
 
   const loadProducts = async () => {
-    const res = await apiFetch<{ products: Product[] }>('/api/products');
-    setProducts(res.products);
+    const res = await getProducts();
+    setProducts(Array.isArray(res?.products) ? res.products : []);
   };
 
   const loadOrders = async () => {
-    const params = new URLSearchParams();
-    if (orderStatusFilter !== 'ALL') params.set('status', orderStatusFilter);
-    if (orderSearch.trim()) params.set('q', orderSearch.trim());
-    const res = await apiFetch<{ orders: Order[] }>(`/api/admin/orders?${params.toString()}`);
-    setOrders(res.orders);
+    const res = await adminGetOrders({ status: orderStatusFilter, q: orderSearch });
+    setOrders(Array.isArray(res?.orders) ? res.orders : []);
   };
 
   useEffect(() => {
@@ -159,19 +166,8 @@ export function AdminDashboardPage({
     };
 
     try {
-      if (editingId) {
-        await apiFetch(`/api/admin/products/${editingId}`, {
-          method: 'PUT',
-          body: JSON.stringify(payload),
-        });
-        setFeedback('Product updated.');
-      } else {
-        await apiFetch('/api/admin/products', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        setFeedback('Product created.');
-      }
+      await adminSaveProduct(editingId, payload);
+      setFeedback(editingId ? 'Product updated.' : 'Product created.');
       resetProductForm();
       await Promise.all([loadProducts(), onCatalogChanged()]);
     } catch (err) {
@@ -183,7 +179,7 @@ export function AdminDashboardPage({
     setError(null);
     setFeedback(null);
     try {
-      await apiFetch(`/api/admin/products/${id}`, { method: 'DELETE' });
+      await adminDeleteProduct(id);
       setFeedback('Product removed.');
       await Promise.all([loadProducts(), onCatalogChanged()]);
     } catch (err) {
@@ -195,10 +191,7 @@ export function AdminDashboardPage({
     e.preventDefault();
     setError(null);
     try {
-      await apiFetch('/api/admin/categories', {
-        method: 'POST',
-        body: JSON.stringify({ name: newCategoryName }),
-      });
+      await adminAddCategory(newCategoryName);
       setNewCategoryName('');
       await onCatalogChanged();
       setFeedback('Category added.');
@@ -211,10 +204,7 @@ export function AdminDashboardPage({
     e.preventDefault();
     setError(null);
     try {
-      await apiFetch('/api/admin/coins', {
-        method: 'POST',
-        body: JSON.stringify({ symbol: newCoinSymbol, name: newCoinName, accent_hex: newCoinHex }),
-      });
+      await adminAddCoinTheme({ symbol: newCoinSymbol, name: newCoinName, accent_hex: newCoinHex });
       setNewCoinSymbol('');
       setNewCoinName('');
       await onCatalogChanged();
@@ -228,10 +218,7 @@ export function AdminDashboardPage({
     setError(null);
     setFeedback(null);
     try {
-      await apiFetch(`/api/admin/orders/${orderId}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
-      });
+      await adminUpdateOrderStatus(orderId, status);
       setFeedback(
         status === 'Cancelled'
           ? 'Order marked Cancelled and inventory stock restored.'

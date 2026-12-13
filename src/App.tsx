@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
-import { apiFetch, setAuthToken } from './lib/api';
+import {
+  addCartItem,
+  getAuthMe,
+  getCart,
+  getCatalog,
+  getProducts,
+  logoutAccount,
+  removeCartItem,
+  syncCart,
+  updateCartItem,
+} from './lib/api';
 import { Navbar, type RoutePath } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AnalyticsSection } from './components/AnalyticsSection';
@@ -74,20 +84,18 @@ export default function App() {
   const loadCatalogAndHome = useCallback(async () => {
     setLoadingCatalog(true);
     try {
-      const [catRes, prodRes, meRes] = await Promise.all([
-        apiFetch<{ categories: Category[]; coinThemes: CoinTheme[]; colours: string[]; sizes: string[] }>(
-          '/api/catalog'
-        ),
-        apiFetch<{ products: Product[] }>('/api/products'),
-        apiFetch<{ user: User | null; adminConfigured: boolean }>('/api/auth/me'),
-      ]);
-      setCategories(catRes.categories);
-      setCoinThemes(catRes.coinThemes);
-      setColours(catRes.colours);
-      setSizes(catRes.sizes);
-      setHomeProducts(prodRes.products);
-      setUser(meRes.user);
-      setAdminConfigured(meRes.adminConfigured);
+      const [catRes, prodRes, meRes] = await Promise.all([getCatalog(), getProducts(), getAuthMe()]);
+      setCategories(Array.isArray(catRes?.categories) ? catRes.categories : []);
+      setCoinThemes(Array.isArray(catRes?.coinThemes) ? catRes.coinThemes : []);
+      setColours(Array.isArray(catRes?.colours) ? catRes.colours : []);
+      setSizes(Array.isArray(catRes?.sizes) ? catRes.sizes : []);
+      setHomeProducts(Array.isArray(prodRes?.products) ? prodRes.products : []);
+      setUser(meRes?.user ?? null);
+      setAdminConfigured(Boolean(meRes?.adminConfigured));
+      if (meRes?.user) {
+        const cartRes = await getCart();
+        setCartItems(Array.isArray(cartRes?.items) ? cartRes.items : []);
+      }
     } finally {
       setLoadingCatalog(false);
     }
@@ -100,23 +108,19 @@ export default function App() {
   }, [loadCatalogAndHome]);
 
   const refreshServerCart = useCallback(async () => {
-    const res = await apiFetch<{ items: CartItem[] }>('/api/cart');
-    setCartItems(res.items);
+    const res = await getCart();
+    setCartItems(Array.isArray(res?.items) ? res.items : []);
   }, []);
 
-  const handleAuthSuccess = async (token: string, authedUser: User) => {
-    setAuthToken(token);
+  const handleAuthSuccess = async (authedUser: User) => {
     setUser(authedUser);
     setAdminConfigured(true);
 
     if (cartItems.length > 0) {
-      const synced = await apiFetch<{ items: CartItem[] }>('/api/cart/sync', {
-        method: 'POST',
-        body: JSON.stringify({
-          items: cartItems.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
-        }),
-      });
-      setCartItems(synced.items);
+      const synced = await syncCart(
+        cartItems.map((i) => ({ product_id: i.product_id, quantity: i.quantity }))
+      );
+      setCartItems(Array.isArray(synced?.items) ? synced.items : []);
     } else {
       await refreshServerCart();
     }
@@ -129,7 +133,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    setAuthToken(null);
+    logoutAccount();
     setUser(null);
     setCartItems([]);
     navigate('/');
@@ -141,11 +145,8 @@ export default function App() {
 
     if (user) {
       try {
-        const res = await apiFetch<{ items: CartItem[] }>('/api/cart/items', {
-          method: 'POST',
-          body: JSON.stringify({ product_id: product.id, quantity }),
-        });
-        setCartItems(res.items);
+        const res = await addCartItem(product.id, quantity);
+        setCartItems(Array.isArray(res?.items) ? res.items : []);
         showToast(`Added ${product.name} to cart.`);
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Could not add item.');
@@ -183,11 +184,8 @@ export default function App() {
   const handleUpdateCartQuantity = async (productId: number, quantity: number) => {
     if (user) {
       try {
-        const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${productId}`, {
-          method: 'PUT',
-          body: JSON.stringify({ quantity }),
-        });
-        setCartItems(res.items);
+        const res = await updateCartItem(productId, quantity);
+        setCartItems(Array.isArray(res?.items) ? res.items : []);
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Unable to update quantity.');
       }
@@ -204,10 +202,8 @@ export default function App() {
 
   const handleRemoveCartItem = async (productId: number) => {
     if (user) {
-      const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${productId}`, {
-        method: 'DELETE',
-      });
-      setCartItems(res.items);
+      const res = await removeCartItem(productId);
+      setCartItems(Array.isArray(res?.items) ? res.items : []);
       return;
     }
     setCartItems((prev) => prev.filter((i) => i.product_id !== productId));

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, PackageCheck, Truck, XCircle } from 'lucide-react';
-import { apiFetch, formatOrderDate, formatPkr } from '../lib/api';
+import { formatOrderDate, formatPkr, getMyOrders } from '../lib/api';
 import type { Order, OrderStatus, User } from '../types';
 import type { RoutePath } from '../components/Navbar';
 
@@ -35,9 +35,9 @@ export function MyOrdersPage({ user, onNavigate }: MyOrdersPageProps) {
     let active = true;
     setLoading(true);
     setError(null);
-    apiFetch<{ orders: Order[] }>('/api/orders/my')
+    getMyOrders()
       .then((res) => {
-        if (active) setOrders(res.orders);
+        if (active) setOrders(Array.isArray(res?.orders) ? res.orders : []);
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Unable to load orders.');

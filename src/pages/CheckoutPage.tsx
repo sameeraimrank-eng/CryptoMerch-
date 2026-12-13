@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Truck } from 'lucide-react';
-import { apiFetch, formatPkr } from '../lib/api';
+import { checkoutOrder, formatPkr } from '../lib/api';
 import type { CartItem, Order, User } from '../types';
 import type { RoutePath } from '../components/Navbar';
 
@@ -116,14 +116,11 @@ export function CheckoutPage({ user, items, onOrderSuccess, onNavigate }: Checko
     setError(null);
     setSubmitting(true);
     try {
-      const res = await apiFetch<{ order: Order }>('/api/orders/checkout', {
-        method: 'POST',
-        body: JSON.stringify({
-          full_name: fullName,
-          phone,
-          address,
-          city,
-        }),
+      const res = await checkoutOrder({
+        full_name: fullName,
+        phone,
+        address,
+        city,
       });
       await onOrderSuccess();
       setConfirmedOrder(res.order);
