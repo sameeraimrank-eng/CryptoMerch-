@@ -1,0 +1,6 @@
+{
+  "name": "CryptoMerch",
+  "description": "Cryptocurrency merchandise e-commerce store and interactive sales analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
