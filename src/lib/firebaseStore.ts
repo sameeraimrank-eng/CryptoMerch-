@@ -198,6 +198,301 @@ async function ensureUserProfile(uid: string, email: string, displayName: string
   }
 }
 
+const DEFAULT_CATEGORIES = [
+  { id: 1, name: 'Hoodie' },
+  { id: 2, name: 'T-Shirt' },
+  { id: 3, name: 'Mug' },
+];
+
+const DEFAULT_COIN_THEMES = [
+  { id: 1, symbol: 'BTC', name: 'Bitcoin', accentHex: '#F7931A' },
+  { id: 2, symbol: 'ETH', name: 'Ethereum', accentHex: '#627EEA' },
+  { id: 3, symbol: 'SOL', name: 'Solana', accentHex: '#14F195' },
+  { id: 4, symbol: 'DOGE', name: 'Dogecoin', accentHex: '#C2A633' },
+  { id: 5, symbol: 'WEB3', name: 'Web3', accentHex: '#2563EB' },
+];
+
+const DEFAULT_RAW_PRODUCTS = [
+  {
+    id: 1,
+    name: 'Genesis Block Heavyweight Hoodie',
+    description:
+      '460 GSM brushed organic fleece hoodie featuring an embossed brushed-gold Bitcoin geometric chest crest and double-lined hood.',
+    coin: 'BTC',
+    category: 'Hoodie',
+    price: 7490,
+    stock: 24,
+    size: 'L',
+    colour: 'Obsidian Black',
+    imageUrl: '/src/assets/images/product_btc_hoodie_1797104687730.jpg',
+    isFeatured: 1,
+  },
+  {
+    id: 2,
+    name: 'Ether Shard Architectural Tee',
+    description:
+      '280 GSM boxy-fit combed cotton crewneck t-shirt finished with a silver-blue Ethereum geometric linework emblem.',
+    coin: 'ETH',
+    category: 'T-Shirt',
+    price: 3290,
+    stock: 38,
+    size: 'M',
+    colour: 'Slate Charcoal',
+    imageUrl: '/src/assets/images/product_eth_tshirt_1797104688270.jpg',
+    isFeatured: 1,
+  },
+  {
+    id: 3,
+    name: 'Solana Velocity Fleece Hoodie',
+    description:
+      'Deep navy heavyweight pullover hoodie with high-density teal-cobalt Solana parallel bar embroidery and ribbed cuffs.',
+    coin: 'SOL',
+    category: 'Hoodie',
+    price: 7890,
+    stock: 18,
+    size: 'XL',
+    colour: 'Deep Navy',
+    imageUrl: '/src/assets/images/product_sol_hoodie_1797104686782.jpg',
+    isFeatured: 1,
+  },
+  {
+    id: 4,
+    name: 'Doge Standard Organic Tee',
+    description:
+      'Relaxed-fit off-white organic jersey t-shirt printed with warm amber-gold Shiba geometric line art on the left chest.',
+    coin: 'DOGE',
+    category: 'T-Shirt',
+    price: 2990,
+    stock: 42,
+    size: 'S',
+    colour: 'Chalk White',
+    imageUrl: '/src/assets/images/product_doge_tshirt_1797104686472.jpg',
+    isFeatured: 1,
+  },
+  {
+    id: 5,
+    name: 'Web3 Consensus Stoneware Mug',
+    description:
+      '350ml matte obsidian stoneware mug with a subtle electric-blue cryptographic node mesh etching. Dishwasher safe.',
+    coin: 'WEB3',
+    category: 'Mug',
+    price: 1850,
+    stock: 55,
+    size: 'One Size',
+    colour: 'Obsidian Black',
+    imageUrl: '/src/assets/images/product_web3_mug_1797104687603.jpg',
+    isFeatured: 1,
+  },
+  {
+    id: 6,
+    name: 'Satoshi Ledger Pullover Hoodie',
+    description:
+      'Structured 440 GSM charcoal fleece hoodie with tonal stitched cryptographic coordinates along the sleeve cuff.',
+    coin: 'BTC',
+    category: 'Hoodie',
+    price: 7290,
+    stock: 16,
+    size: 'M',
+    colour: 'Slate Charcoal',
+    imageUrl: 'svg:hoodie:BTC:#1E293B',
+    isFeatured: 1,
+  },
+  {
+    id: 7,
+    name: 'Beacon Chain Boxy Tee',
+    description:
+      'Dropped-shoulder midnight navy tee cut from ring-spun Pakistani cotton with minimalist Ethereum diamond back print.',
+    coin: 'ETH',
+    category: 'T-Shirt',
+    price: 3490,
+    stock: 27,
+    size: 'L',
+    colour: 'Deep Navy',
+    imageUrl: 'svg:tshirt:ETH:#0F172A',
+    isFeatured: 0,
+  },
+  {
+    id: 8,
+    name: 'Validator Node Ceramic Mug',
+    description:
+      'Kiln-fired pale stone ceramic mug celebrating 21 million hard-cap scarcity with gold foil rim detailing.',
+    coin: 'BTC',
+    category: 'Mug',
+    price: 1690,
+    stock: 34,
+    size: 'One Size',
+    colour: 'Chalk White',
+    imageUrl: 'svg:mug:BTC:#F8FAFC',
+    isFeatured: 0,
+  },
+  {
+    id: 9,
+    name: 'Proof of History Oversized Tee',
+    description:
+      'Lightweight breathable cotton tee in deep teal-slate featuring crisp Solana block-time typography on the hem.',
+    coin: 'SOL',
+    category: 'T-Shirt',
+    price: 3190,
+    stock: 22,
+    size: 'XS',
+    colour: 'Teal Slate',
+    imageUrl: 'svg:tshirt:SOL:#115E59',
+    isFeatured: 0,
+  },
+  {
+    id: 10,
+    name: 'Much Wow Heavy Hoodie',
+    description:
+      'Warm sand heavyweight fleece hoodie with clean embroidered amber-gold emblem for laid-back studio sessions.',
+    coin: 'DOGE',
+    category: 'Hoodie',
+    price: 6890,
+    stock: 14,
+    size: 'L',
+    colour: 'Warm Sand',
+    imageUrl: 'svg:hoodie:DOGE:#D6D3D1',
+    isFeatured: 0,
+  },
+  {
+    id: 11,
+    name: 'Decentralized Builder Hoodie',
+    description:
+      'Deep slate builder hoodie designed for late-night protocol shipping with reinforced kangaroo pocket stitching.',
+    coin: 'WEB3',
+    category: 'Hoodie',
+    price: 7590,
+    stock: 19,
+    size: 'XL',
+    colour: 'Slate Charcoal',
+    imageUrl: 'svg:hoodie:WEB3:#0F172A',
+    isFeatured: 0,
+  },
+  {
+    id: 12,
+    name: 'Gas Fee Survivor Ceramic Mug',
+    description:
+      'Cobalt blue glazed ceramic desk mug for early-morning mempool monitoring. Currently awaiting restock.',
+    coin: 'ETH',
+    category: 'Mug',
+    price: 1790,
+    stock: 0,
+    size: 'One Size',
+    colour: 'Cobalt Blue',
+    imageUrl: 'svg:mug:ETH:#1D4ED8',
+    isFeatured: 0,
+  },
+];
+
+const DEFAULT_TREND_PROFILES: Record<string, { base: number; rally: number; notes: string }> = {
+  BTC: { base: 0.35, rally: 1.45, notes: 'Spot ETF inflows & halving cycle momentum' },
+  ETH: { base: 0.2, rally: 0.85, notes: 'Layer-2 blob fee growth & staking demand' },
+  SOL: { base: 0.4, rally: 2.15, notes: 'DEX volume breakout & ecosystem rally' },
+  DOGE: { base: 0.15, rally: 1.05, notes: 'Social sentiment spike & retail volume' },
+  WEB3: { base: 0.1, rally: 0.6, notes: 'Developer tooling & infrastructure adoption' },
+};
+
+const DEFAULT_DEMO_SPECS: Array<{
+  id: number;
+  prodId: number;
+  qty: number;
+  daysAgo: number;
+  status: OrderStatus;
+  buyer: string;
+  city: string;
+}> = [
+  { id: 1, prodId: 1, qty: 1, daysAgo: 26, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Lahore' },
+  { id: 2, prodId: 2, qty: 2, daysAgo: 24, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Karachi' },
+  { id: 3, prodId: 3, qty: 1, daysAgo: 22, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
+  { id: 4, prodId: 4, qty: 1, daysAgo: 20, status: 'Cancelled', buyer: 'Sana Farooq', city: 'Rawalpindi' },
+  { id: 5, prodId: 5, qty: 2, daysAgo: 18, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Lahore' },
+  { id: 6, prodId: 6, qty: 1, daysAgo: 16, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Karachi' },
+  { id: 7, prodId: 1, qty: 2, daysAgo: 13, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
+  { id: 8, prodId: 3, qty: 2, daysAgo: 11, status: 'Delivered', buyer: 'Sana Farooq', city: 'Multan' },
+  { id: 9, prodId: 9, qty: 2, daysAgo: 9, status: 'Shipped', buyer: 'Ahsan Raza', city: 'Lahore' },
+  { id: 10, prodId: 7, qty: 1, daysAgo: 8, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Karachi' },
+  { id: 11, prodId: 3, qty: 1, daysAgo: 6, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
+  { id: 12, prodId: 10, qty: 1, daysAgo: 5, status: 'Shipped', buyer: 'Sana Farooq', city: 'Faisalabad' },
+  { id: 13, prodId: 8, qty: 2, daysAgo: 4, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Lahore' },
+  { id: 14, prodId: 11, qty: 1, daysAgo: 3, status: 'Pending', buyer: 'Zoya Tariq', city: 'Karachi' },
+  { id: 15, prodId: 3, qty: 2, daysAgo: 2, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
+  { id: 16, prodId: 1, qty: 1, daysAgo: 1, status: 'Pending', buyer: 'Sana Farooq', city: 'Lahore' },
+  { id: 17, prodId: 2, qty: 2, daysAgo: 1, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Karachi' },
+  { id: 18, prodId: 9, qty: 1, daysAgo: 0, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Islamabad' },
+];
+
+function buildDefaultProductsList(): Product[] {
+  const coinBySymbol = new Map(DEFAULT_COIN_THEMES.map((c) => [c.symbol, c]));
+  const catByName = new Map(DEFAULT_CATEGORIES.map((c) => [c.name, c]));
+  const nowIso = new Date().toISOString();
+  return DEFAULT_RAW_PRODUCTS.map((p) => {
+    const coin = coinBySymbol.get(p.coin)!;
+    const cat = catByName.get(p.category)!;
+    return {
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      coin_id: coin.id,
+      category_id: cat.id,
+      price: p.price,
+      stock: p.stock,
+      size: p.size,
+      colour: p.colour,
+      image_url: p.imageUrl,
+      is_featured: p.isFeatured,
+      created_at: nowIso,
+      coin_symbol: coin.symbol,
+      coin_name: coin.name,
+      coin_accent: coin.accentHex,
+      category_name: cat.name,
+    };
+  });
+}
+
+function buildDefaultCoinTrendPoints(coinId: number, symbol: string): Array<{ date: string; priceChangePercent: number }> {
+  const prof = DEFAULT_TREND_PROFILES[symbol] ?? { base: 0.2, rally: 0.9, notes: '' };
+  const points: Array<{ date: string; priceChangePercent: number }> = [];
+  for (let day = 29; day >= 0; day--) {
+    const isSecondHalf = day < 15;
+    const wave = Math.sin((29 - day) * 0.45 + coinId) * 0.35;
+    const pct = Number(((isSecondHalf ? prof.rally : prof.base) + wave).toFixed(2));
+    points.push({ date: isoDateDaysAgo(day), priceChangePercent: pct });
+  }
+  return points;
+}
+
+function buildDefaultDemoOrderMetrics(): Array<Record<string, unknown>> {
+  const productLookup = new Map(DEFAULT_RAW_PRODUCTS.map((p) => [p.id, p]));
+  return DEFAULT_DEMO_SPECS.map((spec) => {
+    const prod = productLookup.get(spec.prodId)!;
+    const subtotal = prod.price * spec.qty;
+    return {
+      orderId: spec.id,
+      orderDate: isoDateDaysAgo(spec.daysAgo),
+      status: spec.status,
+      totalAmount: subtotal,
+      isDemo: 1,
+      items: [
+        {
+          coinSymbol: prod.coin,
+          categoryName: prod.category,
+          size: prod.size,
+          quantity: spec.qty,
+          subtotal,
+        },
+      ],
+    };
+  });
+}
+
+async function isDatabaseSeeded(): Promise<boolean> {
+  try {
+    const seedSnap = await getDoc(doc(db, 'meta', 'seed'));
+    return seedSnap.exists() && seedSnap.data().seeded === true;
+  } catch {
+    return false;
+  }
+}
+
 let seedInFlight: Promise<boolean> | null = null;
 
 export async function ensureFirestoreSeeded(): Promise<boolean> {
@@ -222,12 +517,7 @@ export async function ensureFirestoreSeeded(): Promise<boolean> {
 
       const batch = writeBatch(db);
 
-      const categories = [
-        { id: 1, name: 'Hoodie' },
-        { id: 2, name: 'T-Shirt' },
-        { id: 3, name: 'Mug' },
-      ];
-      for (const cat of categories) {
+      for (const cat of DEFAULT_CATEGORIES) {
         batch.set(doc(db, 'categories', String(cat.id)), {
           id: cat.id,
           name: cat.name,
@@ -235,14 +525,7 @@ export async function ensureFirestoreSeeded(): Promise<boolean> {
         });
       }
 
-      const coinThemes = [
-        { id: 1, symbol: 'BTC', name: 'Bitcoin', accentHex: '#F7931A' },
-        { id: 2, symbol: 'ETH', name: 'Ethereum', accentHex: '#627EEA' },
-        { id: 3, symbol: 'SOL', name: 'Solana', accentHex: '#14F195' },
-        { id: 4, symbol: 'DOGE', name: 'Dogecoin', accentHex: '#C2A633' },
-        { id: 5, symbol: 'WEB3', name: 'Web3', accentHex: '#2563EB' },
-      ];
-      for (const coin of coinThemes) {
+      for (const coin of DEFAULT_COIN_THEMES) {
         batch.set(doc(db, 'coin_themes', String(coin.id)), {
           id: coin.id,
           symbol: coin.symbol,
@@ -252,182 +535,11 @@ export async function ensureFirestoreSeeded(): Promise<boolean> {
         });
       }
 
-      const coinBySymbol = new Map(coinThemes.map((c) => [c.symbol, c]));
-      const catByName = new Map(categories.map((c) => [c.name, c]));
+      const coinBySymbol = new Map(DEFAULT_COIN_THEMES.map((c) => [c.symbol, c]));
+      const catByName = new Map(DEFAULT_CATEGORIES.map((c) => [c.name, c]));
+      const productLookup = new Map<number, (typeof DEFAULT_RAW_PRODUCTS)[number]>();
 
-      const rawProducts = [
-        {
-          id: 1,
-          name: 'Genesis Block Heavyweight Hoodie',
-          description:
-            '460 GSM brushed organic fleece hoodie featuring an embossed brushed-gold Bitcoin geometric chest crest and double-lined hood.',
-          coin: 'BTC',
-          category: 'Hoodie',
-          price: 7490,
-          stock: 24,
-          size: 'L',
-          colour: 'Obsidian Black',
-          imageUrl: '/src/assets/images/product_btc_hoodie_1797104687730.jpg',
-          isFeatured: 1,
-        },
-        {
-          id: 2,
-          name: 'Ether Shard Architectural Tee',
-          description:
-            '280 GSM boxy-fit combed cotton crewneck t-shirt finished with a silver-blue Ethereum geometric linework emblem.',
-          coin: 'ETH',
-          category: 'T-Shirt',
-          price: 3290,
-          stock: 38,
-          size: 'M',
-          colour: 'Slate Charcoal',
-          imageUrl: '/src/assets/images/product_eth_tshirt_1797104688270.jpg',
-          isFeatured: 1,
-        },
-        {
-          id: 3,
-          name: 'Solana Velocity Fleece Hoodie',
-          description:
-            'Deep navy heavyweight pullover hoodie with high-density teal-cobalt Solana parallel bar embroidery and ribbed cuffs.',
-          coin: 'SOL',
-          category: 'Hoodie',
-          price: 7890,
-          stock: 18,
-          size: 'XL',
-          colour: 'Deep Navy',
-          imageUrl: '/src/assets/images/product_sol_hoodie_1797104686782.jpg',
-          isFeatured: 1,
-        },
-        {
-          id: 4,
-          name: 'Doge Standard Organic Tee',
-          description:
-            'Relaxed-fit off-white organic jersey t-shirt printed with warm amber-gold Shiba geometric line art on the left chest.',
-          coin: 'DOGE',
-          category: 'T-Shirt',
-          price: 2990,
-          stock: 42,
-          size: 'S',
-          colour: 'Chalk White',
-          imageUrl: '/src/assets/images/product_doge_tshirt_1797104686472.jpg',
-          isFeatured: 1,
-        },
-        {
-          id: 5,
-          name: 'Web3 Consensus Stoneware Mug',
-          description:
-            '350ml matte obsidian stoneware mug with a subtle electric-blue cryptographic node mesh etching. Dishwasher safe.',
-          coin: 'WEB3',
-          category: 'Mug',
-          price: 1850,
-          stock: 55,
-          size: 'One Size',
-          colour: 'Obsidian Black',
-          imageUrl: '/src/assets/images/product_web3_mug_1797104687603.jpg',
-          isFeatured: 1,
-        },
-        {
-          id: 6,
-          name: 'Satoshi Ledger Pullover Hoodie',
-          description:
-            'Structured 440 GSM charcoal fleece hoodie with tonal stitched cryptographic coordinates along the sleeve cuff.',
-          coin: 'BTC',
-          category: 'Hoodie',
-          price: 7290,
-          stock: 16,
-          size: 'M',
-          colour: 'Slate Charcoal',
-          imageUrl: 'svg:hoodie:BTC:#1E293B',
-          isFeatured: 1,
-        },
-        {
-          id: 7,
-          name: 'Beacon Chain Boxy Tee',
-          description:
-            'Dropped-shoulder midnight navy tee cut from ring-spun Pakistani cotton with minimalist Ethereum diamond back print.',
-          coin: 'ETH',
-          category: 'T-Shirt',
-          price: 3490,
-          stock: 27,
-          size: 'L',
-          colour: 'Deep Navy',
-          imageUrl: 'svg:tshirt:ETH:#0F172A',
-          isFeatured: 0,
-        },
-        {
-          id: 8,
-          name: 'Validator Node Ceramic Mug',
-          description:
-            'Kiln-fired pale stone ceramic mug celebrating 21 million hard-cap scarcity with gold foil rim detailing.',
-          coin: 'BTC',
-          category: 'Mug',
-          price: 1690,
-          stock: 34,
-          size: 'One Size',
-          colour: 'Chalk White',
-          imageUrl: 'svg:mug:BTC:#F8FAFC',
-          isFeatured: 0,
-        },
-        {
-          id: 9,
-          name: 'Proof of History Oversized Tee',
-          description:
-            'Lightweight breathable cotton tee in deep teal-slate featuring crisp Solana block-time typography on the hem.',
-          coin: 'SOL',
-          category: 'T-Shirt',
-          price: 3190,
-          stock: 22,
-          size: 'XS',
-          colour: 'Teal Slate',
-          imageUrl: 'svg:tshirt:SOL:#115E59',
-          isFeatured: 0,
-        },
-        {
-          id: 10,
-          name: 'Much Wow Heavy Hoodie',
-          description:
-            'Warm sand heavyweight fleece hoodie with clean embroidered amber-gold emblem for laid-back studio sessions.',
-          coin: 'DOGE',
-          category: 'Hoodie',
-          price: 6890,
-          stock: 14,
-          size: 'L',
-          colour: 'Warm Sand',
-          imageUrl: 'svg:hoodie:DOGE:#D6D3D1',
-          isFeatured: 0,
-        },
-        {
-          id: 11,
-          name: 'Decentralized Builder Hoodie',
-          description:
-            'Deep slate builder hoodie designed for late-night protocol shipping with reinforced kangaroo pocket stitching.',
-          coin: 'WEB3',
-          category: 'Hoodie',
-          price: 7590,
-          stock: 19,
-          size: 'XL',
-          colour: 'Slate Charcoal',
-          imageUrl: 'svg:hoodie:WEB3:#0F172A',
-          isFeatured: 0,
-        },
-        {
-          id: 12,
-          name: 'Gas Fee Survivor Ceramic Mug',
-          description:
-            'Cobalt blue glazed ceramic desk mug for early-morning mempool monitoring. Currently awaiting restock.',
-          coin: 'ETH',
-          category: 'Mug',
-          price: 1790,
-          stock: 0,
-          size: 'One Size',
-          colour: 'Cobalt Blue',
-          imageUrl: 'svg:mug:ETH:#1D4ED8',
-          isFeatured: 0,
-        },
-      ];
-
-      const productLookup = new Map<number, typeof rawProducts[number]>();
-      for (const p of rawProducts) {
+      for (const p of DEFAULT_RAW_PRODUCTS) {
         const coin = coinBySymbol.get(p.coin)!;
         const cat = catByName.get(p.category)!;
         productLookup.set(p.id, p);
@@ -451,63 +563,19 @@ export async function ensureFirestoreSeeded(): Promise<boolean> {
         });
       }
 
-      const trendProfiles: Record<string, { base: number; rally: number; notes: string }> = {
-        BTC: { base: 0.35, rally: 1.45, notes: 'Spot ETF inflows & halving cycle momentum' },
-        ETH: { base: 0.2, rally: 0.85, notes: 'Layer-2 blob fee growth & staking demand' },
-        SOL: { base: 0.4, rally: 2.15, notes: 'DEX volume breakout & ecosystem rally' },
-        DOGE: { base: 0.15, rally: 1.05, notes: 'Social sentiment spike & retail volume' },
-        WEB3: { base: 0.1, rally: 0.6, notes: 'Developer tooling & infrastructure adoption' },
-      };
-
-      for (const coin of coinThemes) {
-        const prof = trendProfiles[coin.symbol];
-        const points: Array<{ date: string; priceChangePercent: number }> = [];
-        for (let day = 29; day >= 0; day--) {
-          const isSecondHalf = day < 15;
-          const wave = Math.sin((29 - day) * 0.45 + coin.id) * 0.35;
-          const pct = Number(((isSecondHalf ? prof.rally : prof.base) + wave).toFixed(2));
-          points.push({ date: isoDateDaysAgo(day), priceChangePercent: pct });
-        }
+      for (const coin of DEFAULT_COIN_THEMES) {
+        const prof = DEFAULT_TREND_PROFILES[coin.symbol];
         batch.set(doc(db, 'coin_trends', coin.symbol), {
           symbol: coin.symbol,
           name: coin.name,
           accentHex: coin.accentHex,
           notes: prof.notes,
-          points,
+          points: buildDefaultCoinTrendPoints(coin.id, coin.symbol),
           updatedAt: serverTimestamp(),
         });
       }
 
-      const demoSpecs: Array<{
-        id: number;
-        prodId: number;
-        qty: number;
-        daysAgo: number;
-        status: OrderStatus;
-        buyer: string;
-        city: string;
-      }> = [
-        { id: 1, prodId: 1, qty: 1, daysAgo: 26, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Lahore' },
-        { id: 2, prodId: 2, qty: 2, daysAgo: 24, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Karachi' },
-        { id: 3, prodId: 3, qty: 1, daysAgo: 22, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
-        { id: 4, prodId: 4, qty: 1, daysAgo: 20, status: 'Cancelled', buyer: 'Sana Farooq', city: 'Rawalpindi' },
-        { id: 5, prodId: 5, qty: 2, daysAgo: 18, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Lahore' },
-        { id: 6, prodId: 6, qty: 1, daysAgo: 16, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Karachi' },
-        { id: 7, prodId: 1, qty: 2, daysAgo: 13, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
-        { id: 8, prodId: 3, qty: 2, daysAgo: 11, status: 'Delivered', buyer: 'Sana Farooq', city: 'Multan' },
-        { id: 9, prodId: 9, qty: 2, daysAgo: 9, status: 'Shipped', buyer: 'Ahsan Raza', city: 'Lahore' },
-        { id: 10, prodId: 7, qty: 1, daysAgo: 8, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Karachi' },
-        { id: 11, prodId: 3, qty: 1, daysAgo: 6, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
-        { id: 12, prodId: 10, qty: 1, daysAgo: 5, status: 'Shipped', buyer: 'Sana Farooq', city: 'Faisalabad' },
-        { id: 13, prodId: 8, qty: 2, daysAgo: 4, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Lahore' },
-        { id: 14, prodId: 11, qty: 1, daysAgo: 3, status: 'Pending', buyer: 'Zoya Tariq', city: 'Karachi' },
-        { id: 15, prodId: 3, qty: 2, daysAgo: 2, status: 'Delivered', buyer: 'Hamza Siddiqui', city: 'Islamabad' },
-        { id: 16, prodId: 1, qty: 1, daysAgo: 1, status: 'Pending', buyer: 'Sana Farooq', city: 'Lahore' },
-        { id: 17, prodId: 2, qty: 2, daysAgo: 1, status: 'Delivered', buyer: 'Ahsan Raza', city: 'Karachi' },
-        { id: 18, prodId: 9, qty: 1, daysAgo: 0, status: 'Delivered', buyer: 'Zoya Tariq', city: 'Islamabad' },
-      ];
-
-      for (const spec of demoSpecs) {
+      for (const spec of DEFAULT_DEMO_SPECS) {
         const prod = productLookup.get(spec.prodId)!;
         const subtotal = prod.price * spec.qty;
         const orderDate = isoDateDaysAgo(spec.daysAgo);
@@ -650,31 +718,45 @@ export async function fbGetCatalog(): Promise<{
       getDocs(query(collection(db, 'products'), limit(100))),
     ]);
 
-    const categories: Category[] = catSnap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: Number(data.id),
-          name: String(data.name ?? ''),
-          created_at: toIsoString(data.createdAt),
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
+    const nowIso = new Date().toISOString();
+    const categories: Category[] = (
+      catSnap.empty
+        ? DEFAULT_CATEGORIES.map((c) => ({ id: c.id, name: c.name, created_at: nowIso }))
+        : catSnap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: Number(data.id),
+              name: String(data.name ?? ''),
+              created_at: toIsoString(data.createdAt),
+            };
+          })
+    ).sort((a, b) => a.name.localeCompare(b.name));
 
-    const coinThemes: CoinTheme[] = coinSnap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: Number(data.id),
-          symbol: String(data.symbol ?? ''),
-          name: String(data.name ?? ''),
-          accent_hex: String(data.accentHex ?? '#2563EB'),
-          created_at: toIsoString(data.createdAt),
-        };
-      })
-      .sort((a, b) => a.id - b.id);
+    const coinThemes: CoinTheme[] = (
+      coinSnap.empty
+        ? DEFAULT_COIN_THEMES.map((c) => ({
+            id: c.id,
+            symbol: c.symbol,
+            name: c.name,
+            accent_hex: c.accentHex,
+            created_at: nowIso,
+          }))
+        : coinSnap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: Number(data.id),
+              symbol: String(data.symbol ?? ''),
+              name: String(data.name ?? ''),
+              accent_hex: String(data.accentHex ?? '#2563EB'),
+              created_at: toIsoString(data.createdAt),
+            };
+          })
+    ).sort((a, b) => a.id - b.id);
 
-    const products = prodSnap.docs.map((d) => mapProductDoc(d.data()));
+    let products = prodSnap.docs.map((d) => mapProductDoc(d.data()));
+    if (products.length === 0 && !(await isDatabaseSeeded())) {
+      products = buildDefaultProductsList();
+    }
     const colours = Array.from(new Set(products.map((p) => p.colour))).sort((a, b) => a.localeCompare(b));
     const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'One Size'];
     const sizes = Array.from(new Set(products.map((p) => p.size))).sort((a, b) => {
@@ -706,9 +788,11 @@ export async function fbGetProducts(filters?: {
 }): Promise<{ products: Product[] }> {
   try {
     const snap = await getDocs(query(collection(db, 'products'), limit(100)));
-    let list = snap.docs
-      .map((d) => mapProductDoc(d.data()))
-      .sort((a, b) => b.is_featured - a.is_featured || a.id - b.id);
+    let list = snap.docs.map((d) => mapProductDoc(d.data()));
+    if (list.length === 0 && !(await isDatabaseSeeded())) {
+      list = buildDefaultProductsList();
+    }
+    list = list.sort((a, b) => b.is_featured - a.is_featured || a.id - b.id);
 
     const q = filters?.q?.trim().toLowerCase() ?? '';
     const coin = filters?.coin?.trim().toUpperCase() ?? '';
@@ -1145,28 +1229,49 @@ export async function fbGetAnalytics(params: {
       getDocs(query(collection(db, 'order_metrics'), limit(300))),
     ]);
 
-    const coinThemes = coinSnap.docs
-      .map((d) => ({
-        id: Number(d.data().id),
-        symbol: String(d.data().symbol ?? ''),
-        name: String(d.data().name ?? ''),
-        accentHex: String(d.data().accentHex ?? '#2563EB'),
-      }))
-      .sort((a, b) => a.id - b.id);
+    const coinThemes = (
+      coinSnap.empty
+        ? DEFAULT_COIN_THEMES.map((c) => ({
+            id: c.id,
+            symbol: c.symbol,
+            name: c.name,
+            accentHex: c.accentHex,
+          }))
+        : coinSnap.docs.map((d) => ({
+            id: Number(d.data().id),
+            symbol: String(d.data().symbol ?? ''),
+            name: String(d.data().name ?? ''),
+            accentHex: String(d.data().accentHex ?? '#2563EB'),
+          }))
+    ).sort((a, b) => a.id - b.id);
 
-    const categories = catSnap.docs
-      .map((d) => String(d.data().name ?? ''))
-      .sort((a, b) => a.localeCompare(b));
+    const categories = (
+      catSnap.empty
+        ? DEFAULT_CATEGORIES.map((c) => c.name)
+        : catSnap.docs.map((d) => String(d.data().name ?? ''))
+    ).sort((a, b) => a.localeCompare(b));
 
     const trendsBySymbol = new Map<string, Array<{ date: string; priceChangePercent: number }>>();
-    for (const tDoc of trendSnap.docs) {
-      const tData = tDoc.data();
-      const sym = String(tData.symbol ?? tDoc.id).toUpperCase();
-      const pts = Array.isArray(tData.points)
-        ? (tData.points as Array<{ date: string; priceChangePercent: number }>)
-        : [];
-      trendsBySymbol.set(sym, pts);
+    if (trendSnap.empty) {
+      for (const c of DEFAULT_COIN_THEMES) {
+        trendsBySymbol.set(c.symbol, buildDefaultCoinTrendPoints(c.id, c.symbol));
+      }
+    } else {
+      for (const tDoc of trendSnap.docs) {
+        const tData = tDoc.data();
+        const sym = String(tData.symbol ?? tDoc.id).toUpperCase();
+        const pts = Array.isArray(tData.points)
+          ? (tData.points as Array<{ date: string; priceChangePercent: number }>)
+          : [];
+        trendsBySymbol.set(sym, pts);
+      }
     }
+
+    const metricRecords: Array<Record<string, unknown>> = metricSnap.empty
+      ? !(await isDatabaseSeeded())
+        ? buildDefaultDemoOrderMetrics()
+        : []
+      : metricSnap.docs.map((d) => d.data());
 
     const startMs = Date.parse(`${fromDate}T00:00:00Z`);
     const endMs = Date.parse(`${toDate}T23:59:59Z`);
@@ -1184,8 +1289,7 @@ export async function fbGetAnalytics(params: {
       subtotal: number;
     }> = [];
 
-    for (const mDoc of metricSnap.docs) {
-      const m = mDoc.data();
+    for (const m of metricRecords) {
       const orderId = Number(m.orderId);
       const orderDate = String(m.orderDate ?? '');
       const status = (m.status as OrderStatus) ?? 'Pending';

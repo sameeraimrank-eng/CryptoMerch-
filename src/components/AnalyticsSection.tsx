@@ -204,7 +204,7 @@ export function AnalyticsSection({ coinThemes, isAdminView = false }: AnalyticsS
     }
   };
 
-  // Merge live CoinGecko 24h % change with SQLite Product Sales Change %
+  // Merge live CoinGecko 24h % change with Firestore Product Sales Change %
   const coinVsSalesMerged = useMemo(() => {
     if (!data) return [];
     return data.charts.coinVsSales.map((row) => {
@@ -738,7 +738,7 @@ export function AnalyticsSection({ coinThemes, isAdminView = false }: AnalyticsS
                     Coin Price Change % vs. Merch Sales Growth %
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Bars track SQLite merch sales growth %; smooth line tracks CoinGecko 24h price change %.
+                    Bars track Firestore merch sales growth %; smooth line tracks CoinGecko 24h price change %.
                   </p>
                 </div>
                 <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-900 whitespace-nowrap shrink-0">
