@@ -150,6 +150,22 @@ export function HomePage({
                 <div key={n} className="h-96 animate-pulse rounded-xl border border-slate-200 bg-slate-50" />
               ))}
             </div>
+          ) : displayProducts.length === 0 ? (
+            <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-8 text-center">
+              <p className="text-sm font-medium text-slate-800">
+                Firestore catalog is not initialized yet.
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Sign in with your administrator Google account to automatically seed the initial crypto merch catalog, coin trends, and simulated orders.
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('/auth')}
+                className="mt-4 rounded-lg bg-[#0B1220] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 cursor-pointer"
+              >
+                Sign In to Initialize Store
+              </button>
+            </div>
           ) : (
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {displayProducts.map((product) => (

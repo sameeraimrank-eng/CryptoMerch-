@@ -8,6 +8,7 @@ import {
   getProducts,
   logoutAccount,
   removeCartItem,
+  subscribeAuth,
   syncCart,
   updateCartItem,
 } from './lib/api';
@@ -84,14 +85,16 @@ export default function App() {
   const loadCatalogAndHome = useCallback(async () => {
     setLoadingCatalog(true);
     try {
-      const [catRes, prodRes, meRes] = await Promise.all([getCatalog(), getProducts(), getAuthMe()]);
+      const meRes = await getAuthMe();
+      setUser(meRes?.user ?? null);
+      setAdminConfigured(Boolean(meRes?.adminConfigured));
+
+      const [catRes, prodRes] = await Promise.all([getCatalog(), getProducts()]);
       setCategories(Array.isArray(catRes?.categories) ? catRes.categories : []);
       setCoinThemes(Array.isArray(catRes?.coinThemes) ? catRes.coinThemes : []);
       setColours(Array.isArray(catRes?.colours) ? catRes.colours : []);
       setSizes(Array.isArray(catRes?.sizes) ? catRes.sizes : []);
       setHomeProducts(Array.isArray(prodRes?.products) ? prodRes.products : []);
-      setUser(meRes?.user ?? null);
-      setAdminConfigured(Boolean(meRes?.adminConfigured));
       if (meRes?.user) {
         const cartRes = await getCart();
         setCartItems(Array.isArray(cartRes?.items) ? cartRes.items : []);
@@ -105,6 +108,10 @@ export default function App() {
     loadCatalogAndHome().catch((err) => {
       console.error('Initialization failed:', err);
     });
+    const unsubscribe = subscribeAuth((nextUser) => {
+      setUser(nextUser);
+    });
+    return unsubscribe;
   }, [loadCatalogAndHome]);
 
   const refreshServerCart = useCallback(async () => {
@@ -116,10 +123,11 @@ export default function App() {
     setUser(authedUser);
     setAdminConfigured(true);
 
-    if (cartItems.length > 0) {
-      const synced = await syncCart(
-        cartItems.map((i) => ({ product_id: i.product_id, quantity: i.quantity }))
-      );
+    const guestItems = cartItems.map((i) => ({ product_id: i.product_id, quantity: i.quantity }));
+    await loadCatalogAndHome();
+
+    if (guestItems.length > 0) {
+      const synced = await syncCart(guestItems);
       setCartItems(Array.isArray(synced?.items) ? synced.items : []);
     } else {
       await refreshServerCart();
@@ -128,12 +136,12 @@ export default function App() {
     if (authedUser.role === 'admin') {
       navigate('/admin-dashboard');
     } else {
-      navigate(cartItems.length > 0 ? '/cart' : '/');
+      navigate(guestItems.length > 0 ? '/cart' : '/');
     }
   };
 
-  const handleLogout = () => {
-    logoutAccount();
+  const handleLogout = async () => {
+    await logoutAccount();
     setUser(null);
     setCartItems([]);
     navigate('/');

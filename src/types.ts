@@ -1,5 +1,5 @@
 export interface User {
-  id: number;
+  id: string | number;
   full_name: string;
   username: string;
   email: string;
@@ -73,7 +73,7 @@ export type OrderStatus = 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
 export interface Order {
   id: number;
   order_code: string;
-  user_id: number;
+  user_id: string | number | null;
   full_name: string;
   phone: string;
   address: string;

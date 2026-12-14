@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer or admin profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-z0-9_]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "username", "email", "role", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator UID marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Merchandise product category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "createdAt"]
+    },
+    "CoinTheme": {
+      "title": "CoinTheme",
+      "description": "Supported cryptocurrency merch theme.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "accentHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "symbol", "name", "accentHex", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "CryptoMerch store item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "coinId": { "type": "integer" },
+        "coinSymbol": { "type": "string", "minLength": 2, "maxLength": 12 },
+        "coinName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "coinAccent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "categoryId": { "type": "integer" },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "price": { "type": "number" },
+        "stock": { "type": "integer" },
+        "size": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "colour": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "isFeatured": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "coinId",
+        "coinSymbol",
+        "coinName",
+        "coinAccent",
+        "categoryId",
+        "categoryName",
+        "price",
+        "stock",
+        "size",
+        "colour",
+        "imageUrl",
+        "isFeatured",
+        "createdAt"
+      ]
+    },
+    "CoinTrend": {
+      "title": "CoinTrend",
+      "description": "Simulated historical coin price change trend series.",
+      "type": "object",
+      "properties": {
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "accentHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "points": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["symbol", "name", "accentHex", "notes", "points", "updatedAt"]
+    },
+    "Cart": {
+      "title": "Cart",
+      "description": "Authenticated user shopping cart.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "items", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer Cash on Delivery order containing shipping PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "orderCode": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Pending", "Shipped", "Delivered", "Cancelled"] },
+        "stockRestored": { "type": "boolean" },
+        "isDemo": { "type": "integer" },
+        "orderDate": { "type": "string", "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$" },
+        "accountUsername": { "type": "string", "maxLength": 60 },
+        "accountEmail": { "type": "string", "maxLength": 160 },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderCode",
+        "userId",
+        "fullName",
+        "phone",
+        "address",
+        "city",
+        "totalAmount",
+        "paymentMethod",
+        "status",
+        "stockRestored",
+        "isDemo",
+        "orderDate",
+        "items",
+        "createdAt"
+      ]
+    },
+    "OrderMetric": {
+      "title": "OrderMetric",
+      "description": "Anonymized, PII-free order aggregate record for Chart.js analytics.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "integer" },
+        "orderDate": { "type": "string", "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["Pending", "Shipped", "Delivered", "Cancelled"] },
+        "totalAmount": { "type": "number" },
+        "isDemo": { "type": "integer" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderDate", "status", "totalAmount", "isDemo", "items", "createdAt"]
+    },
+    "MetaSeed": {
+      "title": "MetaSeed",
+      "description": "Initial catalog and analytics seed marker.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Store product categories."
+    },
+    "/coin_themes/{coinId}": {
+      "schema": { "$ref": "#/entities/CoinTheme" },
+      "description": "Cryptocurrency themes."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "CryptoMerch product catalog."
+    },
+    "/coin_trends/{coinSymbol}": {
+      "schema": { "$ref": "#/entities/CoinTrend" },
+      "description": "Simulated coin market trend series."
+    },
+    "/carts/{userId}": {
+      "schema": { "$ref": "#/entities/Cart" },
+      "description": "Authenticated user shopping cart."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer COD orders containing PII."
+    },
+    "/order_metrics/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderMetric" },
+      "description": "PII-free analytics metrics mirrored from orders."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSeed" },
+      "description": "Seed state metadata."
+    }
+  }
+}

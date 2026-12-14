@@ -1,29 +1,28 @@
 import type { AnalyticsPayload, CartItem, Category, CoinTheme, Order, OrderStatus, Product, User } from '../types';
 import {
-  storeAddCartItem,
-  storeAdminAddCategory,
-  storeAdminAddCoinTheme,
-  storeAdminDeleteProduct,
-  storeAdminGetOrders,
-  storeAdminSaveProduct,
-  storeAdminSimulateOrder,
-  storeAdminUpdateOrderStatus,
-  storeCheckoutOrder,
-  storeClaimAdmin,
-  storeGetAnalytics,
-  storeGetAuthMe,
-  storeGetCart,
-  storeGetCatalog,
-  storeGetMyOrders,
-  storeGetProductById,
-  storeGetProducts,
-  storeLogin,
-  storeLogout,
-  storeRegisterCustomer,
-  storeRemoveCartItem,
-  storeSyncCart,
-  storeUpdateCartItem,
-} from './store';
+  fbAddCartItem,
+  fbAdminAddCategory,
+  fbAdminAddCoinTheme,
+  fbAdminDeleteProduct,
+  fbAdminGetOrders,
+  fbAdminSaveProduct,
+  fbAdminUpdateOrderStatus,
+  fbCheckoutOrder,
+  fbGetAnalytics,
+  fbGetAuthMe,
+  fbGetCart,
+  fbGetCatalog,
+  fbGetMyOrders,
+  fbGetProductById,
+  fbGetProducts,
+  fbLogout,
+  fbRemoveCartItem,
+  fbSignInWithGoogle,
+  fbSimulateBullRunOrder,
+  fbSyncCart,
+  fbUpdateCartItem,
+  subscribeToFirebaseAuth,
+} from './firebaseStore';
 
 export function formatPkr(amount: number): string {
   return `PKR ${Number(amount || 0).toLocaleString('en-PK')}`;
@@ -41,35 +40,20 @@ export function formatOrderDate(raw: string): string {
   });
 }
 
+export function subscribeAuth(callback: (user: User | null) => void): () => void {
+  return subscribeToFirebaseAuth(callback);
+}
+
 export async function getAuthMe(): Promise<{ user: User | null; adminConfigured: boolean }> {
-  return storeGetAuthMe();
+  return fbGetAuthMe();
 }
 
-export async function loginAccount(payload: { identifier: string; password: string }): Promise<{ user: User }> {
-  return storeLogin(payload);
+export async function signInWithGoogleAccount(): Promise<{ user: User }> {
+  return fbSignInWithGoogle();
 }
 
-export async function registerCustomer(payload: {
-  full_name: string;
-  username: string;
-  email: string;
-  password: string;
-  confirm_password: string;
-}): Promise<{ user: User }> {
-  return storeRegisterCustomer(payload);
-}
-
-export async function claimAdminAccount(payload: {
-  full_name: string;
-  username: string;
-  email: string;
-  password: string;
-}): Promise<{ user: User }> {
-  return storeClaimAdmin(payload);
-}
-
-export function logoutAccount(): void {
-  storeLogout();
+export async function logoutAccount(): Promise<void> {
+  await fbLogout();
 }
 
 export async function getCatalog(): Promise<{
@@ -78,7 +62,7 @@ export async function getCatalog(): Promise<{
   colours: string[];
   sizes: string[];
 }> {
-  return storeGetCatalog();
+  return fbGetCatalog();
 }
 
 export async function getProducts(filters?: {
@@ -91,31 +75,31 @@ export async function getProducts(filters?: {
   max_price?: string;
   featured?: boolean;
 }): Promise<{ products: Product[] }> {
-  return storeGetProducts(filters);
+  return fbGetProducts(filters);
 }
 
 export async function getProductById(productId: number): Promise<{ product: Product; related: Product[] }> {
-  return storeGetProductById(productId);
+  return fbGetProductById(productId);
 }
 
 export async function getCart(): Promise<{ items: CartItem[]; total: number; totalCount: number }> {
-  return storeGetCart();
+  return fbGetCart();
 }
 
 export async function addCartItem(productId: number, quantity = 1): Promise<{ items: CartItem[] }> {
-  return storeAddCartItem(productId, quantity);
+  return fbAddCartItem(productId, quantity);
 }
 
 export async function updateCartItem(productId: number, quantity: number): Promise<{ items: CartItem[] }> {
-  return storeUpdateCartItem(productId, quantity);
+  return fbUpdateCartItem(productId, quantity);
 }
 
 export async function removeCartItem(productId: number): Promise<{ items: CartItem[] }> {
-  return storeRemoveCartItem(productId);
+  return fbRemoveCartItem(productId);
 }
 
 export async function syncCart(items: Array<{ product_id: number; quantity: number }>): Promise<{ items: CartItem[] }> {
-  return storeSyncCart(items);
+  return fbSyncCart(items);
 }
 
 export async function checkoutOrder(payload: {
@@ -124,11 +108,11 @@ export async function checkoutOrder(payload: {
   address: string;
   city: string;
 }): Promise<{ order: Order }> {
-  return storeCheckoutOrder(payload);
+  return fbCheckoutOrder(payload);
 }
 
 export async function getMyOrders(): Promise<{ orders: Order[] }> {
-  return storeGetMyOrders();
+  return fbGetMyOrders();
 }
 
 export async function getAnalytics(params: {
@@ -136,7 +120,7 @@ export async function getAnalytics(params: {
   to_date: string;
   coin: string;
 }): Promise<AnalyticsPayload> {
-  return storeGetAnalytics(params);
+  return fbGetAnalytics(params);
 }
 
 export async function simulateBullRunOrder(coin: string): Promise<{
@@ -149,15 +133,15 @@ export async function simulateBullRunOrder(coin: string): Promise<{
     total_amount: number;
   };
 }> {
-  return storeAdminSimulateOrder(coin);
+  return fbSimulateBullRunOrder(coin);
 }
 
 export async function adminGetOrders(filters: { status?: string; q?: string }): Promise<{ orders: Order[] }> {
-  return storeAdminGetOrders(filters);
+  return fbAdminGetOrders(filters);
 }
 
 export async function adminUpdateOrderStatus(orderId: number, status: OrderStatus): Promise<{ order: Order }> {
-  return storeAdminUpdateOrderStatus(orderId, status);
+  return fbAdminUpdateOrderStatus(orderId, status);
 }
 
 export async function adminSaveProduct(
@@ -175,15 +159,15 @@ export async function adminSaveProduct(
     is_featured: boolean;
   }
 ): Promise<{ product: Product }> {
-  return storeAdminSaveProduct(productId, payload);
+  return fbAdminSaveProduct(productId, payload);
 }
 
 export async function adminDeleteProduct(productId: number): Promise<{ deleted: boolean }> {
-  return storeAdminDeleteProduct(productId);
+  return fbAdminDeleteProduct(productId);
 }
 
 export async function adminAddCategory(name: string): Promise<{ category: Category }> {
-  return storeAdminAddCategory(name);
+  return fbAdminAddCategory(name);
 }
 
 export async function adminAddCoinTheme(payload: {
@@ -191,5 +175,5 @@ export async function adminAddCoinTheme(payload: {
   name: string;
   accent_hex: string;
 }): Promise<{ coin: CoinTheme }> {
-  return storeAdminAddCoinTheme(payload);
+  return fbAdminAddCoinTheme(payload);
 }
