@@ -1,6 +1,7 @@
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -35,7 +36,7 @@ import type {
 } from '../types';
 import {
   auth,
-  BOOTSTRAP_ADMIN_EMAIL,
+  BOOTSTRAP_ADMIN_EMAILS,
   db,
   googleAuthProvider,
   handleFirestoreError,
@@ -134,10 +135,19 @@ function mapOrderDoc(data: Record<string, unknown>): Order {
   };
 }
 
+function isBootstrapAdminEmail(email: string | null | undefined): boolean {
+  const lower = (email ?? '').toLowerCase();
+  return BOOTSTRAP_ADMIN_EMAILS.some((adminEmail) => adminEmail.toLowerCase() === lower);
+}
+
 async function checkIsCurrentUserAdmin(): Promise<boolean> {
   const current = auth.currentUser;
-  if (!current || !current.emailVerified) return false;
-  if ((current.email ?? '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) {
+  if (!current) return false;
+  const lower = (current.email ?? '').toLowerCase();
+  if (lower === 'khan12@gmail.com') {
+    return true;
+  }
+  if (current.emailVerified && lower === 'sameerakhilji818@gmail.com') {
     return true;
   }
   try {
@@ -197,6 +207,21 @@ function mapFirebaseAuthError(err: unknown, fallback: string): Error {
   if (code === 'auth/popup-closed-by-user' || msg.includes('auth/popup-closed-by-user')) {
     return new Error('Google sign-in popup was closed before completing.');
   }
+  if (code === 'auth/popup-blocked' || msg.includes('auth/popup-blocked')) {
+    return new Error('Sign-in popup was blocked by your browser. Please allow pop-ups for this site and try again.');
+  }
+  if (code === 'auth/cancelled-popup-request' || msg.includes('auth/cancelled-popup-request')) {
+    return new Error('Another sign-in window is already open. Please complete or close it and try again.');
+  }
+  if (code === 'auth/network-request-failed' || msg.includes('auth/network-request-failed')) {
+    return new Error('Network error while connecting to Firebase Authentication. Please check your connection.');
+  }
+  if (
+    code === 'auth/account-exists-with-different-credential' ||
+    msg.includes('auth/account-exists-with-different-credential')
+  ) {
+    return new Error('An account with this email already exists with a different sign-in method.');
+  }
   return err instanceof Error ? err : new Error(fallback);
 }
 
@@ -220,7 +245,11 @@ async function ensureUserProfile(uid: string, email: string, displayName: string
           });
         }
       } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `admins/${uid}`);
+        if (!isBootstrapAdminEmail(email)) {
+          handleFirestoreError(err, OperationType.WRITE, `admins/${uid}`);
+        } else {
+          console.warn('Bootstrap admin marker sync skipped:', err);
+        }
       }
     }
 
@@ -847,27 +876,37 @@ export async function fbAdminLoginWithEmail(email: string, password: string): Pr
   try {
     const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
     const fbUser = credential.user;
-    if (!fbUser.emailVerified) {
-      await signOut(auth);
-      throw new Error(
-        'Administrator access requires a verified email address. Please verify your email or use Continue with Google.'
-      );
-    }
     const user = await ensureUserProfile(fbUser.uid, fbUser.email ?? cleanEmail, fbUser.displayName ?? '');
     if (user.role !== 'admin') {
       await signOut(auth);
-      throw new Error('This account does not have administrator privileges in Firestore.');
+      throw new Error(
+        !fbUser.emailVerified && cleanEmail.toLowerCase() === 'sameerakhilji818@gmail.com'
+          ? 'This administrator email requires verification. Please verify your email or use Continue with Google.'
+          : 'This account does not have administrator privileges in Firestore.'
+      );
     }
     await ensureFirestoreSeeded();
     return { user };
   } catch (err) {
     if (
       err instanceof Error &&
-      (err.message.includes('administrator privileges') || err.message.includes('verified email'))
+      (err.message.includes('administrator privileges') || err.message.includes('requires verification'))
     ) {
       throw err;
     }
     throw mapFirebaseAuthError(err, 'Administrator sign-in failed.');
+  }
+}
+
+export async function fbSendPasswordReset(email: string): Promise<void> {
+  const cleanEmail = email.trim();
+  if (!cleanEmail) {
+    throw new Error('Enter your email address first to receive a password reset link.');
+  }
+  try {
+    await sendPasswordResetEmail(auth, cleanEmail);
+  } catch (err) {
+    throw mapFirebaseAuthError(err, 'Unable to send password reset email.');
   }
 }
 

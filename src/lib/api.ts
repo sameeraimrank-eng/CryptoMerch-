@@ -20,6 +20,7 @@ import {
   fbLogout,
   fbRegisterWithEmail,
   fbRemoveCartItem,
+  fbSendPasswordReset,
   fbSignInWithGoogle,
   fbSimulateBullRunOrder,
   fbSyncCart,
@@ -70,6 +71,10 @@ export async function registerWithEmail(payload: {
 
 export async function adminLoginWithEmail(email: string, password: string): Promise<{ user: User }> {
   return fbAdminLoginWithEmail(email, password);
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  await fbSendPasswordReset(email);
 }
 
 export async function logoutAccount(): Promise<void> {

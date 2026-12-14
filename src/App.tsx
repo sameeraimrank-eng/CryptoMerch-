@@ -124,13 +124,16 @@ export default function App() {
     setAdminConfigured(true);
 
     const guestItems = cartItems.map((i) => ({ product_id: i.product_id, quantity: i.quantity }));
-    await loadCatalogAndHome();
-
-    if (guestItems.length > 0) {
-      const synced = await syncCart(guestItems);
-      setCartItems(Array.isArray(synced?.items) ? synced.items : []);
-    } else {
-      await refreshServerCart();
+    try {
+      await loadCatalogAndHome();
+      if (guestItems.length > 0) {
+        const synced = await syncCart(guestItems);
+        setCartItems(Array.isArray(synced?.items) ? synced.items : []);
+      } else {
+        await refreshServerCart();
+      }
+    } catch (err) {
+      console.warn('Post-auth catalog/cart sync warning:', err);
     }
 
     if (authedUser.role === 'admin') {
@@ -323,7 +326,10 @@ export default function App() {
         {path === '/auth' && (
           <AuthPage
             adminConfigured={adminConfigured}
+            currentUser={user}
             onAuthSuccess={handleAuthSuccess}
+            onNavigate={navigate}
+            onLogout={handleLogout}
           />
         )}
 

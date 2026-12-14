@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, UserPlus, User as UserIcon } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, UserPlus, User as UserIcon } from 'lucide-react';
 import {
   adminLoginWithEmail,
   loginWithEmail,
   registerWithEmail,
+  sendPasswordReset,
   signInWithGoogleAccount,
 } from '../lib/api';
+import type { RoutePath } from '../components/Navbar';
 import type { User } from '../types';
 
 type AuthMode = 'login' | 'register' | 'admin';
@@ -13,7 +15,10 @@ type AuthMode = 'login' | 'register' | 'admin';
 interface AuthPageProps {
   adminConfigured?: boolean;
   initialMode?: AuthMode;
+  currentUser?: User | null;
   onAuthSuccess: (user: User) => Promise<void>;
+  onNavigate?: (path: RoutePath) => void;
+  onLogout?: () => Promise<void>;
 }
 
 function GoogleIcon() {
@@ -39,9 +44,16 @@ function GoogleIcon() {
   );
 }
 
-export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps) {
+export function AuthPage({
+  initialMode = 'login',
+  currentUser = null,
+  onAuthSuccess,
+  onNavigate,
+  onLogout,
+}: AuthPageProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -65,11 +77,13 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
   useEffect(() => {
     setMode(initialMode);
     setError(null);
+    setNotice(null);
   }, [initialMode]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setError(null);
+    setNotice(null);
   };
 
   const busy = loading || googleLoading;
@@ -123,6 +137,7 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
 
   const handleGoogleSignIn = async () => {
     setError(null);
+    setNotice(null);
     setGoogleLoading(true);
     try {
       const res = await signInWithGoogleAccount({ requireAdmin: mode === 'admin' });
@@ -131,6 +146,17 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
       setGoogleLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (targetEmail: string) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await sendPasswordReset(targetEmail);
+      setNotice(`Password reset link sent to ${targetEmail.trim()}. Check your inbox (and spam folder).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send reset email.');
     }
   };
 
@@ -155,6 +181,45 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
 
   return (
     <div className="mx-auto max-w-lg px-4 py-12 sm:px-6 lg:px-8">
+      {currentUser && (
+        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold">
+              Signed in as {currentUser.email}{' '}
+              <span className="ml-1 rounded bg-emerald-200/80 px-1.5 py-0.5 text-[11px] font-bold uppercase">
+                {currentUser.role}
+              </span>
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-800">
+              {currentUser.role === 'admin'
+                ? 'Your administrator session is active.'
+                : 'Your customer session is active.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate(currentUser.role === 'admin' ? '/admin-dashboard' : '/shop')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1220] px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              >
+                <span>{currentUser.role === 'admin' ? 'Open Admin Console' : 'Go to Shop'}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 cursor-pointer whitespace-nowrap"
+              >
+                Sign Out
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         {/* 3-Tab Segmented Switcher */}
         <div
@@ -234,6 +299,15 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
           </div>
         )}
 
+        {notice && (
+          <div
+            role="status"
+            className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          >
+            {notice}
+          </div>
+        )}
+
         {/* Tab 1: Customer Sign In */}
         {mode === 'login' && (
           <form onSubmit={handleCustomerLogin} className="mt-6 space-y-4">
@@ -260,9 +334,19 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
             </div>
 
             <div>
-              <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleForgotPassword(loginEmail)}
+                  className="text-xs font-medium text-slate-500 hover:text-[#0B1220] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative mt-1.5">
                 <Lock
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -434,9 +518,19 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }: AuthPageProps
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="block text-xs font-medium text-slate-700">
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="admin-password" className="block text-xs font-medium text-slate-700">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleForgotPassword(adminEmail)}
+                  className="text-xs font-medium text-slate-500 hover:text-[#0B1220] hover:underline cursor-pointer"
+                >
+                  Set / Reset password
+                </button>
+              </div>
               <div className="relative mt-1.5">
                 <Lock
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
