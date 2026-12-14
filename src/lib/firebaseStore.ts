@@ -1,4 +1,11 @@
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -141,61 +148,127 @@ async function checkIsCurrentUserAdmin(): Promise<boolean> {
   }
 }
 
-async function ensureUserProfile(uid: string, email: string, displayName: string): Promise<User> {
-  const isAdminUser = await checkIsCurrentUserAdmin();
-  const desiredRole: 'admin' | 'customer' = isAdminUser ? 'admin' : 'customer';
+const profileInFlight = new Map<string, Promise<User>>();
+let pendingRegistrationMeta: { email: string; fullName: string; username?: string } | null = null;
 
-  if (isAdminUser) {
+function sanitizeUsernameInput(raw: string | undefined, email: string, uid: string): string {
+  const cleaned = (raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+  if (cleaned.length >= 2) return cleaned;
+  return toSafeUsername(email, uid);
+}
+
+function mapFirebaseAuthError(err: unknown, fallback: string): Error {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+  const msg = err instanceof Error ? err.message : fallback;
+
+  if (code === 'auth/operation-not-allowed' || msg.includes('auth/operation-not-allowed')) {
+    return new Error(
+      'Email/Password sign-in is not enabled in Firebase Authentication yet. Enable it under Firebase Console → Authentication → Sign-in method → Email/Password, or use Continue with Google.'
+    );
+  }
+  if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+    return new Error(
+      `Domain "${window.location.hostname}" is not authorized in Firebase Authentication yet. Add it under Firebase Console → Authentication → Settings → Authorized domains.`
+    );
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found' ||
+    msg.includes('auth/invalid-credential')
+  ) {
+    return new Error('Invalid email or password.');
+  }
+  if (code === 'auth/email-already-in-use' || msg.includes('auth/email-already-in-use')) {
+    return new Error('An account with this email already exists. Try signing in instead.');
+  }
+  if (code === 'auth/weak-password' || msg.includes('auth/weak-password')) {
+    return new Error('Password must be at least 6 characters.');
+  }
+  if (code === 'auth/invalid-email' || msg.includes('auth/invalid-email')) {
+    return new Error('Please enter a valid email address.');
+  }
+  if (code === 'auth/popup-closed-by-user' || msg.includes('auth/popup-closed-by-user')) {
+    return new Error('Google sign-in popup was closed before completing.');
+  }
+  return err instanceof Error ? err : new Error(fallback);
+}
+
+async function ensureUserProfile(uid: string, email: string, displayName: string): Promise<User> {
+  const existing = profileInFlight.get(uid);
+  if (existing) return existing;
+
+  const task = (async (): Promise<User> => {
+    const isAdminUser = await checkIsCurrentUserAdmin();
+    const desiredRole: 'admin' | 'customer' = isAdminUser ? 'admin' : 'customer';
+
+    if (isAdminUser) {
+      try {
+        const adminRef = doc(db, 'admins', uid);
+        const adminSnap = await getDoc(adminRef);
+        if (!adminSnap.exists()) {
+          await setDoc(adminRef, {
+            uid,
+            email: email.toLowerCase(),
+            createdAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `admins/${uid}`);
+      }
+    }
+
+    const userRef = doc(db, 'users', uid);
     try {
-      const adminRef = doc(db, 'admins', uid);
-      const adminSnap = await getDoc(adminRef);
-      if (!adminSnap.exists()) {
-        await setDoc(adminRef, {
+      const userSnap = await getDoc(userRef);
+      if (!userSnap.exists()) {
+        const meta =
+          pendingRegistrationMeta && pendingRegistrationMeta.email.toLowerCase() === email.toLowerCase()
+            ? pendingRegistrationMeta
+            : null;
+        const fullName = (meta?.fullName || displayName || email.split('@')[0] || 'Customer').trim().slice(0, 100);
+        const username = sanitizeUsernameInput(meta?.username, email, uid);
+        await setDoc(userRef, {
           uid,
+          fullName,
+          username,
           email: email.toLowerCase(),
+          role: desiredRole,
           createdAt: serverTimestamp(),
         });
+        return {
+          id: uid,
+          full_name: fullName,
+          username,
+          email: email.toLowerCase(),
+          role: desiredRole,
+        };
       }
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `admins/${uid}`);
-    }
-  }
 
-  const userRef = doc(db, 'users', uid);
-  try {
-    const userSnap = await getDoc(userRef);
-    if (!userSnap.exists()) {
-      const fullName = (displayName || email.split('@')[0] || 'Customer').trim().slice(0, 100);
-      const username = toSafeUsername(email, uid);
-      await setDoc(userRef, {
-        uid,
-        fullName,
-        username,
-        email: email.toLowerCase(),
-        role: desiredRole,
-        createdAt: serverTimestamp(),
-      });
+      const data = userSnap.data();
+      const role: 'admin' | 'customer' = isAdminUser || data.role === 'admin' ? 'admin' : 'customer';
       return {
         id: uid,
-        full_name: fullName,
-        username,
-        email: email.toLowerCase(),
-        role: desiredRole,
+        full_name: String(data.fullName ?? displayName ?? 'Customer'),
+        username: String(data.username ?? toSafeUsername(email, uid)),
+        email: String(data.email ?? email),
+        role,
       };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, `users/${uid}`);
     }
+  })().finally(() => {
+    profileInFlight.delete(uid);
+  });
 
-    const data = userSnap.data();
-    const role: 'admin' | 'customer' = isAdminUser || data.role === 'admin' ? 'admin' : 'customer';
-    return {
-      id: uid,
-      full_name: String(data.fullName ?? displayName ?? 'Customer'),
-      username: String(data.username ?? toSafeUsername(email, uid)),
-      email: String(data.email ?? email),
-      role,
-    };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, `users/${uid}`);
-  }
+  profileInFlight.set(uid, task);
+  return task;
 }
 
 const DEFAULT_CATEGORIES = [
@@ -652,7 +725,7 @@ export async function ensureFirestoreSeeded(): Promise<boolean> {
 }
 
 // ============================================================================
-// AUTHENTICATION (Firebase Google Sign-In)
+// AUTHENTICATION (Firebase Email/Password + Google Sign-In)
 // ============================================================================
 
 export function subscribeToFirebaseAuth(callback: (user: User | null) => void): () => void {
@@ -687,14 +760,115 @@ export async function fbGetAuthMe(): Promise<{ user: User | null; adminConfigure
   return { user, adminConfigured: true };
 }
 
-export async function fbSignInWithGoogle(): Promise<{ user: User }> {
-  const credential = await signInWithPopup(auth, googleAuthProvider);
-  const fbUser = credential.user;
-  const user = await ensureUserProfile(fbUser.uid, fbUser.email ?? '', fbUser.displayName ?? '');
-  if (user.role === 'admin') {
-    await ensureFirestoreSeeded();
+export async function fbSignInWithGoogle(options?: { requireAdmin?: boolean }): Promise<{ user: User }> {
+  try {
+    const credential = await signInWithPopup(auth, googleAuthProvider);
+    const fbUser = credential.user;
+    const user = await ensureUserProfile(fbUser.uid, fbUser.email ?? '', fbUser.displayName ?? '');
+    if (options?.requireAdmin && user.role !== 'admin') {
+      await signOut(auth);
+      throw new Error('This Google account does not have administrator privileges in Firestore.');
+    }
+    if (user.role === 'admin') {
+      await ensureFirestoreSeeded();
+    }
+    return { user };
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('administrator privileges')) {
+      throw err;
+    }
+    throw mapFirebaseAuthError(err, 'Google sign-in failed.');
   }
-  return { user };
+}
+
+export async function fbLoginWithEmail(email: string, password: string): Promise<{ user: User }> {
+  const cleanEmail = email.trim();
+  if (!cleanEmail || !password) {
+    throw new Error('Please enter both your email and password.');
+  }
+  try {
+    const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    const fbUser = credential.user;
+    const user = await ensureUserProfile(fbUser.uid, fbUser.email ?? cleanEmail, fbUser.displayName ?? '');
+    if (user.role === 'admin') {
+      await ensureFirestoreSeeded();
+    }
+    return { user };
+  } catch (err) {
+    throw mapFirebaseAuthError(err, 'Unable to sign in.');
+  }
+}
+
+export async function fbRegisterWithEmail(payload: {
+  full_name: string;
+  username?: string;
+  email: string;
+  password: string;
+}): Promise<{ user: User }> {
+  const cleanName = payload.full_name.trim();
+  const cleanEmail = payload.email.trim();
+  if (cleanName.length < 2) {
+    throw new Error('Full name must be at least 2 characters.');
+  }
+  if (!cleanEmail) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (payload.password.length < 6) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+
+  pendingRegistrationMeta = {
+    email: cleanEmail.toLowerCase(),
+    fullName: cleanName,
+    username: payload.username,
+  };
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, cleanEmail, payload.password);
+    const fbUser = credential.user;
+    try {
+      await updateProfile(fbUser, { displayName: cleanName });
+    } catch {
+      // Display name sync on Auth profile is best-effort; Firestore users/{uid} holds the profile.
+    }
+    const user = await ensureUserProfile(fbUser.uid, fbUser.email ?? cleanEmail, cleanName);
+    return { user };
+  } catch (err) {
+    throw mapFirebaseAuthError(err, 'Unable to create account.');
+  } finally {
+    pendingRegistrationMeta = null;
+  }
+}
+
+export async function fbAdminLoginWithEmail(email: string, password: string): Promise<{ user: User }> {
+  const cleanEmail = email.trim();
+  if (!cleanEmail || !password) {
+    throw new Error('Please enter your administrator email and password.');
+  }
+  try {
+    const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    const fbUser = credential.user;
+    if (!fbUser.emailVerified) {
+      await signOut(auth);
+      throw new Error(
+        'Administrator access requires a verified email address. Please verify your email or use Continue with Google.'
+      );
+    }
+    const user = await ensureUserProfile(fbUser.uid, fbUser.email ?? cleanEmail, fbUser.displayName ?? '');
+    if (user.role !== 'admin') {
+      await signOut(auth);
+      throw new Error('This account does not have administrator privileges in Firestore.');
+    }
+    await ensureFirestoreSeeded();
+    return { user };
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('administrator privileges') || err.message.includes('verified email'))
+    ) {
+      throw err;
+    }
+    throw mapFirebaseAuthError(err, 'Administrator sign-in failed.');
+  }
 }
 
 export async function fbLogout(): Promise<void> {

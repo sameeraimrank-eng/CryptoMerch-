@@ -30,13 +30,13 @@ service cloud.firestore {
     }
 
     function isOwner(uid) {
-      return isVerifiedUser() && request.auth.uid == uid;
+      return isSignedIn() && request.auth.uid == uid;
     }
 
     function isAdmin() {
       return isVerifiedUser() && (
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        request.auth.token.email == 'sameerakhilji818@gmail.com'
+        request.auth.token.email == 'sameerakhilji818@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
 
@@ -235,7 +235,7 @@ service cloud.firestore {
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt && (
           isAdmin() ||
-          (isVerifiedUser() &&
+          (isSignedIn() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['stock']) &&
             incoming().stock >= 0 &&
             incoming().stock < existing().stock)
@@ -261,9 +261,9 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
-      allow list: if isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
-      allow create: if isValidId(orderId) && isVerifiedUser() && isValidOrder(incoming()) && incoming().createdAt == request.time && (
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(orderId) && isSignedIn() && isValidOrder(incoming()) && incoming().createdAt == request.time && (
         isAdmin() ||
         (incoming().userId == request.auth.uid &&
           incoming().status == 'Pending' &&
@@ -283,7 +283,7 @@ service cloud.firestore {
     match /order_metrics/{orderId} {
       allow get: if isValidId(orderId);
       allow list: if true;
-      allow create: if isValidId(orderId) && isVerifiedUser() && isValidOrderMetric(incoming()) && incoming().createdAt == request.time && (
+      allow create: if isValidId(orderId) && isSignedIn() && isValidOrderMetric(incoming()) && incoming().createdAt == request.time && (
         isAdmin() ||
         (incoming().status == 'Pending' &&
           incoming().isDemo == 0 &&

@@ -5,6 +5,7 @@ import {
   fbAdminAddCoinTheme,
   fbAdminDeleteProduct,
   fbAdminGetOrders,
+  fbAdminLoginWithEmail,
   fbAdminSaveProduct,
   fbAdminUpdateOrderStatus,
   fbCheckoutOrder,
@@ -15,7 +16,9 @@ import {
   fbGetMyOrders,
   fbGetProductById,
   fbGetProducts,
+  fbLoginWithEmail,
   fbLogout,
+  fbRegisterWithEmail,
   fbRemoveCartItem,
   fbSignInWithGoogle,
   fbSimulateBullRunOrder,
@@ -48,8 +51,25 @@ export async function getAuthMe(): Promise<{ user: User | null; adminConfigured:
   return fbGetAuthMe();
 }
 
-export async function signInWithGoogleAccount(): Promise<{ user: User }> {
-  return fbSignInWithGoogle();
+export async function signInWithGoogleAccount(options?: { requireAdmin?: boolean }): Promise<{ user: User }> {
+  return fbSignInWithGoogle(options);
+}
+
+export async function loginWithEmail(email: string, password: string): Promise<{ user: User }> {
+  return fbLoginWithEmail(email, password);
+}
+
+export async function registerWithEmail(payload: {
+  full_name: string;
+  username?: string;
+  email: string;
+  password: string;
+}): Promise<{ user: User }> {
+  return fbRegisterWithEmail(payload);
+}
+
+export async function adminLoginWithEmail(email: string, password: string): Promise<{ user: User }> {
+  return fbAdminLoginWithEmail(email, password);
 }
 
 export async function logoutAccount(): Promise<void> {
